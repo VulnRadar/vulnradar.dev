@@ -571,7 +571,7 @@
   },
   "updater": {
     "title": "Mise à jour",
-    "subtitle": "Télécharge et installe la dernière version depuis GitHub. Une fois terminé, vous compilez et redémarrez le serveur vous-même.",
+    "subtitle": "Installez la dernière version depuis GitHub. Le site reste en ligne pendant la compilation de la nouvelle version, puis bascule dessus.",
     "updateAvailable": "Mise à jour disponible",
     "upToDate": "À jour",
     "refreshLabel": "Actualiser l'état de mise à jour",
@@ -599,7 +599,9 @@
       "verifying": "Vérification",
       "extracting": "Extraction",
       "installing": "Installation",
+      "building": "Compilation",
       "migrating": "Migration",
+      "switching": "Bascule",
       "completed": "Terminée",
       "failed": "Échouée",
       "starting": "Démarrage"
@@ -611,21 +613,24 @@
       "signature": "Vérifier la signature cosign",
       "extract": "Extraire l'archive",
       "previous-release": "Récupérer la version en cours pour comparer",
+      "stage": "Créer une copie à mettre à jour",
       "local-edits": "Fusionner vos modifications de configuration",
       "backup": "Sauvegarder la base de données",
-      "copy": "Copier les fichiers dans le dossier de l'application",
-      "prune": "Supprimer les fichiers retirés par la nouvelle version"
+      "copy": "Copier les fichiers de la version",
+      "prune": "Supprimer les fichiers retirés par la nouvelle version",
+      "switch": "Basculer vers la nouvelle version"
     },
     "unsignedTitle": "Cette mise à jour a été installée sans vérification de signature",
     "unsignedText": "cosign n'était pas disponible et VULNRADAR_UPDATER_ALLOW_UNSIGNED est défini : seule une somme de contrôle de la même version a été comparée. Rien ne prouve qu'elle vient du projet.",
     "applied": "Mise à jour appliquée. Lancez <code>npm run build</code>, puis redémarrez le processus du serveur pour exécuter la nouvelle version.",
+    "switched": "La nouvelle version est en service. Rechargez cette page pour l'utiliser.",
     "halfTitle": "Ne redémarrez pas le serveur : cette installation est à moitié mise à jour",
     "halfText": "Des fichiers ont été copiés avant l'échec : le code sur le disque est en partie ancien, en partie nouveau. Relancez « Mettre à jour » (la copie peut être répétée sans risque) avant tout redémarrage.",
     "startFailed": "Impossible de lancer la mise à jour.",
     "dialog": {
       "title": "Appliquer la mise à jour",
-      "description": "Cette action télécharge, vérifie et installe v{version} par-dessus les fichiers de l'application, puis lance npm ci et npm run db:migrate (après sauvegarde de la base de données). Elle ne compile ni ne redémarre le serveur : vous le faites ensuite.",
-      "descriptionLatest": "Cette action télécharge, vérifie et installe la dernière version par-dessus les fichiers de l'application, puis lance npm ci et npm run db:migrate (après sauvegarde de la base de données). Elle ne compile ni ne redémarre le serveur : vous le faites ensuite."
+      "description": "Cette action télécharge et vérifie v{version}, la compile dans une copie de l'application, sauvegarde et migre la base de données, puis bascule dessus. Le site reste en ligne. Si cette installation ne peut pas basculer seule, vous compilez et redémarrez le serveur ensuite.",
+      "descriptionLatest": "Cette action télécharge et vérifie la dernière version, la compile dans une copie de l'application, sauvegarde et migre la base de données, puis bascule dessus. Le site reste en ligne. Si cette installation ne peut pas basculer seule, vous compilez et redémarrez le serveur ensuite."
     }
   },
   "apiKeys": {

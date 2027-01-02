@@ -1,0 +1,200 @@
+/**
+ * The folder an update is put together in, so the running version is not
+ * touched until the new one is built and answers.
+ *
+ * lib/server/update-front.mjs runs what is in here and moves it into the
+ * install folder afterwards; it documents the whole order.
+ */
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import {
+  FRONT_ENV,
+  MOVES_FILE,
+  STAGE_DIR,
+  SWAP_REQUEST,
+  SWAP_RESULT,
+  linkTree,
+} from "@/lib/server/update-front.mjs";
+import { isDotenv } from "@/lib/updater/copy-with-excludes";
+import {
+  PROTECTED_NAMES,
+  PROTECTED_PREFIXES,
+} from "@/lib/updater/release-paths";
+
+/** Made by npm and by the build, so they come from the stage as a whole. */
+const BUILT = ["node_modules", ".next"];
+const KEPT = [...PROTECTED_NAMES, ...PROTECTED_PREFIXES];
+/** Folders the app creates when it first needs them. */
+const WRITTEN_LATER = ["backups", "data"];
+/** What npm, the build and a second copy of the source need on top. */
+const ROOM_MB = 1000;
+const KEEP_OLD_ASSETS_MS = 30 * 24 * 60 * 60 * 1000;
+
+export interface Stage {
+  root: string;
+  /** Call once the build is done: open pages and the app's data follow. */
+  complete(): Promise<void>;
+  /** Resolves when the new version has taken over, rejects when it did not. */
+  swap(): Promise<void>;
+}
+
+/**
+ * Copies the running version's source into the stage. Returns why not as a
+ * string when this install cannot be updated that way, which leaves updating
+ * in place.
+ *
+ * shortcut: the build sees only what either release has at its top level. A
+ * folder the operator added beside those can be anything, a database's files
+ * included, so it is linked after the build and not copied. Source that
+ * imports from one fails to build, and then nothing has changed.
+ */
+export async function prepareStage(
+  appRoot: string,
+  releaseRoots: string[],
+): Promise<Stage | string> {
+  if (process.env[FRONT_ENV] !== "1" || !process.connected)
+    return "the app was not started with npm start";
+
+  const shipped = new Set(
+    (await Promise.all(releaseRoots.map((dir) => fs.readdir(dir)))).flat(),
+  );
+  const top = await fs.readdir(appRoot);
+  const { dev } = await fs.stat(appRoot);
+  for (const name of top) {
+    if (!shipped.has(name) && !BUILT.includes(name)) continue;
+    const stat = await fs.lstat(path.join(appRoot, name));
+    if (stat.isSymbolicLink() || stat.dev !== dev)
+      return `${name} is a link or a mount`;
+  }
+
+  const sizes = await Promise.all(
+    BUILT.map((name) => sizeOf(path.join(appRoot, name))),
+  );
+  const needMb = ROOM_MB + Math.ceil((sizes[0]! + sizes[1]!) / 1024 / 1024);
+  const { bavail, bsize } = await fs.statfs(appRoot);
+  const freeMb = Math.floor((bavail * bsize) / 1024 / 1024);
+  if (freeMb < needMb)
+    return `it needs ${needMb} MB of free disk space and there are ${freeMb} MB`;
+
+  const root = path.join(/*turbopackIgnore: true*/ appRoot, STAGE_DIR);
+  await fs.mkdir(root, { recursive: true });
+  const own = top.filter((name) => !shipped.has(name));
+  for (const name of top) {
+    if (isDotenv(name)) await linkTo(appRoot, root, name);
+    else if (shipped.has(name) && !KEPT.includes(name))
+      await fs.cp(path.join(appRoot, name), path.join(root, name), {
+        recursive: true,
+        preserveTimestamps: true,
+        verbatimSymlinks: true,
+        filter: (from) =>
+          !KEPT.includes(
+            path.relative(appRoot, from).split(path.sep).join("/"),
+          ),
+      });
+  }
+  const moves = await movesFor([appRoot, ...releaseRoots], shipped);
+  await fs.writeFile(path.join(root, MOVES_FILE), moves.join("\n"));
+
+  return {
+    root,
+    async complete() {
+      await keepOldAssets(
+        path.join(appRoot, ".next", "static"),
+        path.join(root, ".next", "static"),
+      );
+      for (const name of WRITTEN_LATER)
+        await fs.mkdir(path.join(appRoot, name), { recursive: true });
+      const links = KEPT.filter((name) => name.includes("/"));
+      for (const name of [...own, ...WRITTEN_LATER, ...links])
+        if (!PROTECTED_NAMES.includes(name) && name !== ".cache")
+          await linkTo(appRoot, root, name);
+    },
+    swap,
+  };
+}
+
+async function sizeOf(dir: string): Promise<number> {
+  const entries = await fs
+    .readdir(dir, { withFileTypes: true })
+    .catch(() => []);
+  let total = 0;
+  for (const entry of entries) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) total += await sizeOf(file);
+    else if (entry.isFile()) total += (await fs.lstat(file)).size;
+  }
+  return total;
+}
+
+/** Links `name` into the stage, unless it has its own or there is none. */
+async function linkTo(from: string, stage: string, name: string) {
+  await fs.access(path.join(from, name)).then(
+    () =>
+      fs
+        .symlink(path.join(from, name), path.join(stage, name))
+        .catch((err: NodeJS.ErrnoException) => {
+          if (err.code !== "EEXIST") throw err;
+        }),
+    () => {},
+  );
+}
+
+/**
+ * The paths that go home afterwards. public/ is listed by what is in it,
+ * because public/local is the operator's own and never moves.
+ */
+async function movesFor(
+  roots: string[],
+  shipped: ReadonlySet<string>,
+): Promise<string[]> {
+  const moves = new Set(BUILT);
+  for (const name of shipped) {
+    if (isDotenv(name) || KEPT.includes(name)) continue;
+    if (!KEPT.some((kept) => kept.startsWith(`${name}/`))) {
+      moves.add(name);
+      continue;
+    }
+    for (const root of roots)
+      for (const child of await fs
+        .readdir(path.join(root, name))
+        .catch(() => []))
+        if (!KEPT.includes(`${name}/${child}`)) moves.add(`${name}/${child}`);
+  }
+  return [...moves];
+}
+
+/**
+ * A page opened before the update asks for the old build's scripts when the
+ * visitor clicks on. Their names carry a hash, so they never collide.
+ */
+async function keepOldAssets(from: string, to: string): Promise<void> {
+  const entries = await fs
+    .readdir(from, { withFileTypes: true })
+    .catch(() => []);
+  for (const entry of entries) {
+    const [old, kept] = [
+      path.join(from, entry.name),
+      path.join(to, entry.name),
+    ];
+    if (entry.isDirectory()) await keepOldAssets(old, kept);
+    else if (Date.now() - (await fs.stat(old)).mtimeMs < KEEP_OLD_ASSETS_MS) {
+      if (await fs.stat(kept).catch(() => null)) continue;
+      await fs.mkdir(to, { recursive: true });
+      await linkTree(old, kept);
+    }
+  }
+}
+
+function swap(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const listen = (message: unknown) => {
+      const reply = message as { type?: string; ok?: boolean; error?: string };
+      if (reply?.type !== SWAP_RESULT) return;
+      process.off("message", listen);
+      if (reply.ok) resolve();
+      else reject(new Error(reply.error));
+    };
+    process.on("message", listen);
+    process.send!({ type: SWAP_REQUEST });
+  });
+}

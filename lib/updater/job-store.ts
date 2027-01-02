@@ -25,7 +25,9 @@ export type UpdaterJobStatus =
   | "verifying"
   | "extracting"
   | "installing"
+  | "building"
   | "migrating"
+  | "switching"
   | "completed"
   | "failed";
 

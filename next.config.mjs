@@ -53,6 +53,9 @@ const nextConfig = {
   // build on. Left external, Node loads it from node_modules at run time,
   // which the Dockerfile and `next start` both ship.
   serverExternalPackages: ["ssh2"],
+  // The updater builds a new version in a folder inside the install, which has
+  // a lockfile of its own: without this Next takes the install for the project.
+  turbopack: { root: import.meta.dirname },
   experimental: {
     // Next 16.4 stops `next dev` and `next build` once, with exit code 1,
     // when it detects a coding agent and the installed Next has a published

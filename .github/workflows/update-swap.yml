@@ -1,0 +1,76 @@
+name: Update without a restart
+
+# Builds the app twice and lets the second build take over from the first
+# while requests keep coming (scripts/ci/update-swap.mjs). Only when a change
+# touches that path: it costs two builds.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - server.mjs
+      - next.config.mjs
+      - package-lock.json
+      - "lib/server/**"
+      - "lib/updater/**"
+      - scripts/ci/update-swap.mjs
+      - .github/workflows/update-swap.yml
+  push:
+    branches: [feat/update-without-restart]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  swap:
+    name: Update a running app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    services:
+      postgres:
+        image: postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+        env:
+          POSTGRES_USER: vulnradar
+          POSTGRES_PASSWORD: ci_swap_password
+          POSTGRES_DB: vulnradar
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://vulnradar:ci_swap_password@localhost:5432/vulnradar
+      DATABASE_SSL: "false"
+      APP_URL: http://localhost:3000
+      API_KEY_ENCRYPTION_KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the version that is running
+        run: npm run build
+
+      - name: Update it while it is being visited
+        run: node scripts/ci/update-swap.mjs

@@ -39,7 +39,8 @@ export interface CopyResult {
 
 // .env and .env.*, except .env.example: that is the release's template, which
 // the docs tell operators to copy, and it has to arrive with new settings.
-const DOTENV_PATTERN = /^\.env(?!\.example$)(\..+)?$/;
+export const isDotenv = (name: string): boolean =>
+  /^\.env(?!\.example$)(\..+)?$/.test(name);
 
 function toPosix(relPath: string): string {
   return relPath.split(path.sep).join("/");
@@ -50,7 +51,7 @@ function isExcluded(
   name: string,
   options: CopyExcludeOptions,
 ): boolean {
-  if (DOTENV_PATTERN.test(name)) return true;
+  if (isDotenv(name)) return true;
   if (options.excludeNames?.includes(name)) return true;
   const posixRel = toPosix(relPath);
   if (
@@ -206,7 +207,7 @@ export async function pruneExtraneous(
   const deleted: string[] = [];
 
   function isProtected(posixRel: string, name: string): boolean {
-    if (DOTENV_PATTERN.test(name)) return true;
+    if (isDotenv(name)) return true;
     if (options.protectedNames?.includes(name)) return true;
     return matchesPrefix(posixRel, options.protectedPrefixes);
   }

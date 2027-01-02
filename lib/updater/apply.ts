@@ -3,13 +3,16 @@
  * signature bundles -> verify sha256sums.txt with cosign, then the tarball ->
  * check the tarball against the now-trusted sums -> extract -> fetch the
  * running release the same way, to tell the operator's files and edits from
- * the ones it shipped -> copy over the running app directory, merging the
- * operator's config edits -> prune what the release dropped -> npm ci ->
- * back up the database -> npm run db:migrate. Deliberately does NOT run
- * `npm run build` -- that runs against whatever's already on disk when the
- * admin builds it themselves, so the updater's job ends at "files and
- * dependencies are in place, DB is migrated" and the last log line always
- * tells the admin to build and restart manually.
+ * the ones it shipped -> copy over a copy of the app, merging the operator's
+ * config edits -> prune what the release dropped -> npm ci -> npm run build ->
+ * back up the database -> npm run db:migrate -> the new version takes over
+ * (lib/updater/stage.ts). Until that last step the running version is not
+ * touched, so a failure before it changes nothing.
+ *
+ * An install that cannot be swapped (prepareStage says why) is updated in
+ * place: backup first, then the same steps on the install folder itself,
+ * without the build. The admin builds and restarts afterwards, and the last
+ * log line says so.
  *
  * Every subprocess is spawned with an explicit argv array (see
  * lib/updater/exec.ts) and a bounded timeout. Verification fails closed: a
@@ -46,6 +49,8 @@ import {
 } from "@/lib/updater/release-paths";
 import { planOperatorEdits } from "@/lib/updater/operator-edits";
 import { reapplyStartPort } from "@/lib/updater/preserve-start-port";
+import { prepareStage } from "@/lib/updater/stage";
+import { STAGE_DIR, UPDATER_DIR } from "@/lib/server/update-front.mjs";
 import {
   appendLog,
   setStatus,
@@ -66,6 +71,7 @@ const MAX_TARBALL_BYTES = 200 * 1024 * 1024; // generous ceiling for a source-on
 const MAX_SMALL_ASSET_BYTES = 2 * 1024 * 1024; // sums file + cosign bundle are tiny
 
 const NPM_MIGRATE_TIMEOUT_MS = 5 * 60 * 1000;
+const BUILD_TIMEOUT_MS = 60 * 60 * 1000;
 const TAR_EXTRACT_TIMEOUT_MS = 2 * 60 * 1000;
 
 const SUMS_NAME = "sha256sums.txt";
@@ -230,7 +236,9 @@ export async function runUpdateJob(
   targetVersion: string,
 ): Promise<void> {
   const log = (line: string) => appendLog(jobId, line);
-  let workDir: string | null = null;
+  // Everything in it is of no use once the job has failed. After a swap it
+  // belongs to the process in front, which clears it when it is done.
+  let leftovers: string | null = null;
   // Which step was in flight when/if the catch block below fires. Every
   // "running" transition updates this, so an exception thrown mid-step
   // (network error, disk-full during the file copy, an unexpected
@@ -285,9 +293,16 @@ export async function runUpdateJob(
     // Beside the install, not in os.tmpdir(): Pterodactyl gives /tmp 100 MB
     // and two unpacked releases need more. What a killed update left goes
     // first; only one update runs at a time.
-    const workRoot = path.join(process.cwd(), ".cache", "updater");
+    const installRoot = process.cwd();
+    if (installRoot.endsWith(STAGE_DIR)) {
+      throw new UpdaterError(
+        "The last update is not finished: the app still runs from the folder it was built in. Restart it and try again.",
+      );
+    }
+    const workRoot = path.join(installRoot, UPDATER_DIR);
     await fs.rm(workRoot, { recursive: true, force: true });
     await fs.mkdir(workRoot, { recursive: true });
+    leftovers = workRoot;
     const freeMb = await freeMegabytes(workRoot);
     if (freeMb !== null && freeMb < MIN_FREE_MB) {
       startStep("download");
@@ -295,7 +310,7 @@ export async function runUpdateJob(
         `This server has ${freeMb} MB of free disk space and an update needs ${MIN_FREE_MB} MB. Free some space and try again. Nothing was changed.`,
       );
     }
-    workDir = await fs.mkdtemp(path.join(workRoot, "vulnradar-update-"));
+    const workDir = await fs.mkdtemp(path.join(workRoot, "vulnradar-update-"));
     const sourceRoot = await fetchVerifiedRelease(
       release,
       path.join(workDir, "release"),
@@ -355,7 +370,15 @@ export async function runUpdateJob(
     setStep(jobId, "previous-release", "done", `v${APP_VERSION}`);
 
     setStatus(jobId, "installing");
-    const appRoot = process.cwd();
+    startStep("stage");
+    const staged = await prepareStage(installRoot, [sourceRoot, previousRoot]);
+    const stage = typeof staged === "string" ? null : staged;
+    setStep(jobId, "stage", stage ? "done" : "skipped");
+    if (typeof staged === "string")
+      log(
+        `Updating in place, and you build and restart afterwards, because ${staged}.`,
+      );
+    const appRoot = stage?.root ?? installRoot;
 
     startStep("local-edits");
     const edits = await planOperatorEdits({
@@ -363,23 +386,25 @@ export async function runUpdateJob(
       previousRoot,
       sourceRoot,
       appRoot,
-      backupDir: path.join(appRoot, "backups", "updater"),
+      backupDir: path.join(installRoot, "backups", "updater"),
       label: `v${APP_VERSION}-to-${release.tagName}-${Date.now()}`,
     });
     for (const edit of edits) {
       log(
-        `Kept your edits to ${edit.relPath}, merged into the release's copy. Your previous copy is at ${path.relative(appRoot, edit.backupPath)}.`,
+        `Kept your edits to ${edit.relPath}, merged into the release's copy. Your previous copy is at ${path.relative(installRoot, edit.backupPath)}.`,
       );
     }
     setStep(jobId, "local-edits", "done", `${edits.length} merged`);
 
-    // The last moment before the install changes, so a backup that cannot be
+    // The last moment before anything changes, so a backup that cannot be
     // taken leaves everything as it was.
-    startStep("backup");
-    if (updateBackupSkipped()) {
-      setStep(jobId, "backup", "skipped", "SKIP_UPDATE_BACKUP");
-      log("SKIP_UPDATE_BACKUP is set: updating without a database backup.");
-    } else {
+    const backUp = async () => {
+      startStep("backup");
+      if (updateBackupSkipped()) {
+        setStep(jobId, "backup", "skipped", "SKIP_UPDATE_BACKUP");
+        log("SKIP_UPDATE_BACKUP is set: updating without a database backup.");
+        return;
+      }
       const backup = await backUpBeforeUpdate();
       if (!backup.ok) {
         throw new UpdaterError(
@@ -388,7 +413,8 @@ export async function runUpdateJob(
       }
       setStep(jobId, "backup", "done");
       log("Database backed up.");
-    }
+    };
+    if (!stage) await backUp();
 
     startStep("copy");
 
@@ -477,8 +503,8 @@ export async function runUpdateJob(
     ] as const);
 
     // --include=dev: this process runs with NODE_ENV=production, under which
-    // npm leaves devDependencies out, and the `npm run build` the admin runs
-    // next needs them (TypeScript, Tailwind). db:migrate below keeps the
+    // npm leaves devDependencies out, and the `npm run build` that comes next
+    // needs them (TypeScript, Tailwind). db:migrate below keeps the
     // environment as it is.
     startStep("npm-ci");
     log(
@@ -487,6 +513,7 @@ export async function runUpdateJob(
     const ciResult = await runCommand("npm", ["ci", "--include=dev"], {
       cwd: appRoot,
       timeoutMs: npmCiTimeoutMs,
+      expendable: true,
       onOutput: (chunk) => log(chunk.trimEnd()),
     });
     if (ciResult.code !== 0) {
@@ -497,11 +524,30 @@ export async function runUpdateJob(
     }
     setStep(jobId, "npm-ci", "done");
 
-    // Deliberately no `npm run build` here -- see module comment. The
-    // admin builds and restarts themselves once this job reports done,
-    // against whatever's actually on disk at that point (their own
-    // config, any local patches) rather than a build this process ran
-    // before dependencies/DB were even necessarily in their final state.
+    if (stage) {
+      setStatus(jobId, "building");
+      startStep("build");
+      const build = await runCommand("npm", ["run", "build"], {
+        cwd: appRoot,
+        timeoutMs: BUILD_TIMEOUT_MS,
+        expendable: true,
+        // What the running server set for itself is not for the build.
+        env: Object.fromEntries(
+          Object.entries(process.env).filter(
+            ([name]) => !/^(?:__NEXT|NEXT_RUNTIME|TURBOPACK)/.test(name),
+          ),
+        ) as NodeJS.ProcessEnv,
+        onOutput: (chunk) => log(chunk.trimEnd()),
+      });
+      if (build.code !== 0) {
+        throw new UpdaterError(
+          `npm run build failed (exit code ${build.code}${build.timedOut ? ", timed out" : ""}). The version you have keeps running and nothing was changed.`,
+        );
+      }
+      setStep(jobId, "build", "done");
+      await stage.complete();
+      await backUp();
+    }
 
     setStatus(jobId, "migrating");
     startStep("db-migrate");
@@ -529,9 +575,19 @@ export async function runUpdateJob(
     }
     setStep(jobId, "db-migrate", "done");
 
-    log(
-      `Update to ${release.tagName} applied: files updated, dependencies installed, database migrated. Run \`npm run build\`, then restart your server process, to finish.`,
-    );
+    if (stage) {
+      setStatus(jobId, "switching");
+      startStep("switch");
+      await fs.rm(workDir, { recursive: true, force: true });
+      await stage.swap();
+      leftovers = null;
+      setStep(jobId, "switch", "done");
+      log(`${release.tagName} is running. There is nothing left to do.`);
+    } else {
+      log(
+        `Update to ${release.tagName} applied: files updated, dependencies installed, database migrated. Run \`npm run build\`, then restart your server process, to finish.`,
+      );
+    }
     finishJob(jobId, "completed");
     audit((writer) =>
       writer.emitAuditEvent({
@@ -559,9 +615,7 @@ export async function runUpdateJob(
       }),
     );
   } finally {
-    if (workDir) {
-      const dir = workDir;
-      await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
-    }
+    if (leftovers)
+      await fs.rm(leftovers, { recursive: true, force: true }).catch(() => {});
   }
 }
