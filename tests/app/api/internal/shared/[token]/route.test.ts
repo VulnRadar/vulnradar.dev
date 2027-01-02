@@ -14,7 +14,6 @@ import {
   getDangerScore,
   getEngineConfidence,
 } from "@/lib/scanner/safety-rating";
-import { getSiteGrade } from "@/lib/scanner/site-grade";
 import type { Vulnerability } from "@/lib/scanner/types";
 
 const mockQuery = vi.fn();
