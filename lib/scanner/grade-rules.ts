@@ -330,7 +330,9 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "csp-missing",
       "clickjack-missing",
       "x-frame-options-allowall",
+      "page-csp-frame-ancestors-wildcard",
       "xcto-missing",
+      "nosniff-incorrect",
     ],
   },
   {
@@ -394,7 +396,9 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "hsts-missing",
       "csp-missing",
       "clickjack-missing",
+      "page-csp-frame-ancestors-wildcard",
       "xcto-missing",
+      "nosniff-incorrect",
     ],
   },
   {
@@ -410,6 +414,8 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "cs-csp-unsafe-inline-script",
       "page-csp-unsafe-inline-effective",
       "csp-wildcard-source",
+      "page-csp-wildcard-host-source",
+      "csp-no-default-src",
       "csp-data-uri-allowed",
       "csp-allows-http-sources",
       "page-csp-http-source-on-https-page",
@@ -515,6 +521,7 @@ export const CORE_HEADERS: Readonly<Record<string, readonly string[]>> = {
   "frame-ancestors or X-Frame-Options": [
     "clickjack-missing",
     "x-frame-options-allowall",
+    "page-csp-frame-ancestors-wildcard",
   ],
-  "X-Content-Type-Options": ["xcto-missing"],
+  "X-Content-Type-Options": ["xcto-missing", "nosniff-incorrect"],
 };

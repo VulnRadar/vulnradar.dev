@@ -4,6 +4,7 @@
  * graded again from its findings.
  */
 
+import { isSessionLikeName } from "./cookie-names";
 import { confidenceLabel, gradeConfidence } from "./confidence";
 import { CORE_HEADERS, GRADE_RULES, type ScanPart } from "./grade-rules";
 import type { SiteGrade } from "./site-grade";
@@ -32,17 +33,55 @@ const PARTS_LOST: Readonly<Record<string, readonly ScanPart[]>> = {
 
 const STEPS = ["D", "C", "B", "A", "A+"] as const;
 
+/**
+ * Whether a finding that lists every cookie without a flag names a sign-in
+ * among them. Evidence in another form is from a check that reads those alone.
+ */
+function namesSignInCookie(evidence: string): boolean {
+  const names = /\bmissing (?:Secure|HttpOnly|SameSite): (.+)$/.exec(evidence);
+  if (!names) return true;
+  return names[1]
+    .split(", ")
+    .map((name) => name.replace(/ \(session-like\)|\.$/g, ""))
+    .some(
+      (name) =>
+        isSessionLikeName(name) ||
+        (/session|token|jwt|auth(?!or)/i.test(name) && !/[cx]srf/i.test(name)),
+    );
+}
+
 /** Checks that report more than their rule asks, and the evidence that counts. */
-const COUNTS_ONLY: ReadonlyMap<string, RegExp> = new Map([
+const COUNTS_ONLY: ReadonlyMap<string, (evidence: string) => boolean> = new Map<
+  string,
+  (evidence: string) => boolean
+>([
+  ["cookie-secure-missing", namesSignInCookie],
+  ["cookie-httponly-missing", namesSignInCookie],
+  ["cookie-samesite-missing", namesSignInCookie],
+  ["page-cookie-missing-secure", namesSignInCookie],
+  ["page-cookie-missing-samesite", namesSignInCookie],
   // A bad preload token costs no grade.
-  ["hsts-no-preload", /is under one year/],
+  // A wildcard for styles, or *.example.com, still limits scripts.
+  [
+    "page-csp-wildcard-host-source",
+    (e) => e.endsWith("Scripts may load from any site."),
+  ],
+  // connect-src * and the like say nothing about scripts; base-uri * moves them.
+  [
+    "csp-wildcard-source",
+    (e) => /'(?:script-src|base-uri)|allows any origin/.test(e),
+  ],
+  ["csp-no-default-src", (e) => e.endsWith("it does not limit scripts.")],
+  // frame-ancestors *.example.com names who may frame the page.
+  ["page-csp-frame-ancestors-wildcard", (e) => /\s\*(?:\s|\.?$)/.test(e)],
+  ["hsts-no-preload", (e) => /is under one year/.test(e)],
   // A file that changes at one address cannot be pinned.
-  ["page-script-missing-sri", /\bpinned library script/],
-  ["page-stylesheet-missing-sri", /\bpinned library stylesheet/],
+  ["page-script-missing-sri", (e) => /\bpinned library script/.test(e)],
+  ["page-stylesheet-missing-sri", (e) => /\bpinned library stylesheet/.test(e)],
 ]);
 
 function countsFor(checkId: string, finding: GradedFinding): boolean {
-  return COUNTS_ONLY.get(checkId)?.test(finding.evidence ?? "") ?? true;
+  return COUNTS_ONLY.get(checkId)?.(finding.evidence ?? "") ?? true;
 }
 
 export function gradeByRules(

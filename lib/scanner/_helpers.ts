@@ -284,6 +284,26 @@ export function getSetCookies(headers: Headers): string[] {
   return all;
 }
 
+/** What an attribute of a cookie is set to. A value can hold `path=` itself. */
+export function attributeOf(
+  cookie: string,
+  attribute: string,
+): string | undefined {
+  return cookie
+    .split(";")
+    .slice(1)
+    .map((part) => part.split("="))
+    .findLast(([name]) => name.trim().toLowerCase() === attribute)?.[1]
+    ?.trim();
+}
+
+/** Whether the header takes the cookie away instead of setting it. */
+export function isRemovedCookie(cookie: string): boolean {
+  const maxAge = attributeOf(cookie, "max-age");
+  if (maxAge) return Number(maxAge) <= 0;
+  return Date.parse(attributeOf(cookie, "expires") ?? "") < Date.now();
+}
+
 export function parseCookieName(cookie: string): string {
   return cookie.split("=")[0]?.trim() ?? "";
 }

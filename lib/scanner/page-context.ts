@@ -18,7 +18,11 @@ import {
   type Token,
 } from "./html/tokenizer";
 import { combinedPolicy } from "./checks/_csp-shape";
-import { getSetCookies, isAuthoredInlineScript } from "./_helpers";
+import {
+  getSetCookies,
+  isAuthoredInlineScript,
+  isRemovedCookie,
+} from "./_helpers";
 import { isSessionLikeName } from "./cookie-names";
 import { looksLikeCsrfFieldName } from "./csrf-names";
 import { isHtmlContentType } from "./response-scope";
@@ -137,7 +141,9 @@ export interface CookieInfo {
   maxAge: number | null;
   expires: string | null;
   prefix: "__Host-" | "__Secure-" | null;
-  /** True when the name looks like a session or auth cookie. */
+  /** True when the header deletes the cookie instead of setting it. */
+  removed: boolean;
+  /** True when the name looks like a session or auth cookie, and it is set. */
   sessionLike: boolean;
   /**
    * The header exactly as received, VALUE INCLUDED. For parsing only: never
@@ -274,6 +280,7 @@ export function parseSetCookie(raw: string): CookieInfo {
   const eq = first.indexOf("=");
   const name = (eq === -1 ? first : first.slice(0, eq)).trim();
   const value = eq === -1 ? "" : first.slice(eq + 1).trim();
+  const removed = isRemovedCookie(raw);
 
   let secure = false;
   let httpOnly = false;
@@ -332,7 +339,8 @@ export function parseSetCookie(raw: string): CookieInfo {
     maxAge,
     expires,
     prefix,
-    sessionLike: isSessionLikeName(name),
+    removed,
+    sessionLike: !removed && isSessionLikeName(name),
     raw,
     redacted: redactSetCookie(raw),
   };

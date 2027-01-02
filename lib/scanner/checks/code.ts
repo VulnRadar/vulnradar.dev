@@ -20,6 +20,7 @@ import {
   getEffectiveCsp,
   isPlausibleAwsAccessKeyId,
   getSetCookies,
+  isRemovedCookie,
   isDemonstratedExample,
   withDocBlocksStripped,
   withProseStripped,
@@ -2521,6 +2522,7 @@ const rawDetectors: Record<string, DetectFn> = {
     for (const cookie of getSetCookies(headers)) {
       const name = cookie.split("=")[0]?.trim() ?? "";
       if (!isSessionLikeName(name) || isSameSiteNone(cookie)) continue;
+      if (isRemovedCookie(cookie)) continue;
       if (!/;\s*Secure(?:\s*;|\s*$)/i.test(cookie)) {
         return `Set-Cookie for '${name}' lacks the Secure flag - sent on plaintext connections.`;
       }

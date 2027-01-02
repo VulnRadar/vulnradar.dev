@@ -48,7 +48,7 @@ export const cookieChecks: PageCheck[] = [
     run(ctx) {
       // SameSite=None without Secure is page-cookie-samesite-none-without-secure's.
       const offending = ctx.cookies.filter(
-        (c) => !c.secure && c.sameSite !== "none",
+        (c) => !c.removed && !c.secure && c.sameSite !== "none",
       );
       if (offending.length === 0) return null;
       return {
@@ -108,7 +108,9 @@ export const cookieChecks: PageCheck[] = [
     needs: ["cookies"],
     dedupeGroup: "cookie-missing-samesite",
     run(ctx) {
-      const offending = ctx.cookies.filter((c) => c.sameSite === null);
+      const offending = ctx.cookies.filter(
+        (c) => !c.removed && c.sameSite === null,
+      );
       if (offending.length === 0) return null;
       return {
         evidence: `${offending.length} of ${ctx.cookies.length} cookie(s) missing SameSite: ${offending.map(label).join(", ")}.`,

@@ -444,7 +444,10 @@ export const detectors: Record<string, DetectFn> = {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
     if (csp.includes("default-src")) return null;
-    return "CSP has no default-src fallback directive. Undeclared resource types are unrestricted.";
+    const scripts = cspHasDirective(csp, "script-src", "script-src-elem")
+      ? ""
+      : " It has no script-src either, so it does not limit scripts.";
+    return `CSP has no default-src fallback directive. Undeclared resource types are unrestricted.${scripts}`;
   },
 
   "csp-report-uri-deprecated": (_url, headers) => {
