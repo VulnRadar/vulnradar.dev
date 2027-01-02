@@ -741,7 +741,7 @@ export function readsInPlace(body: string, expr: string): boolean {
 }
 
 /** The address of the page, opened up to read one parameter from it. */
-const OPENS_ADDRESS =
+export const OPENS_ADDRESS =
   /^new\s{1,5}URL(?:SearchParams)?\(\s{0,5}(?:window\.|document\.|self\.)?(?:location|URL)\b/;
 /** The same, as one expression, or the address decoded as a whole. */
 const READS_ADDRESS =

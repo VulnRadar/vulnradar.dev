@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/auth.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\n$parts = explode(\".\", $_COOKIE[\"token\"]);\n$sum = hash_hmac(\"sha256\", $parts[0] . \".\" . $parts[1], getenv(\"JWT_KEY\"), true);\nif (!hash_equals($sum, base64url_decode($parts[2]))) exit;\n$data = json_decode(base64_decode($parts[1]), true);\nif ($data[\"role\"] === \"admin\") {\n    show_admin();\n}\n"
+}

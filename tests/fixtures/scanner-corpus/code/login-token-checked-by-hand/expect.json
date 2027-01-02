@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The signature is worked out again and compared before the content is used.",
+  "mustFire": [],
+  "mustNotFire": ["code-jwt-decode-only"]
+}

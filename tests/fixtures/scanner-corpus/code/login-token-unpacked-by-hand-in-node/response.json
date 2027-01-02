@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/auth.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "const express = require(\"express\");\nmodule.exports = (req, res, next) => {\n  const token = req.headers.authorization.slice(7);\n  const user = JSON.parse(Buffer.from(token.split(\".\")[1], \"base64\").toString());\n  if (user.role !== \"admin\") return res.status(403).end();\n  next();\n};\n"
+}

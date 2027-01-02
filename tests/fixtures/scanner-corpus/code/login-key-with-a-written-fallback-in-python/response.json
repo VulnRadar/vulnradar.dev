@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/auth.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/x-python"
+  },
+  "body": "import os\nimport jwt\n\nKEY = os.getenv(\"JWT_KEY\", \"my-shop-2026\")\n\ndef make(user):\n    return jwt.encode({\"id\": user.id}, KEY, algorithm=\"HS256\")\n"
+}

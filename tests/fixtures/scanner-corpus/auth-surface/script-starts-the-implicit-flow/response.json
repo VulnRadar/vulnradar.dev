@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<script>\nlocation.href = \"https://id.example.test/authorize?\" + new URLSearchParams({\n  client_id: \"web\",\n  response_type: \"token\",\n  redirect_uri: location.origin + \"/cb\",\n  state: crypto.randomUUID(),\n});\n</script>\n</main>\n</body>\n</html>\n"
+}

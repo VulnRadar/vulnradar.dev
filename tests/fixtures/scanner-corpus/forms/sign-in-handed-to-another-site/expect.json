@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "How SAML sends the browser back: a form that posts the signed answer to the other site.",
+  "mustFire": [],
+  "mustNotFire": ["open-form-action", "page-form-cross-origin-action"]
+}

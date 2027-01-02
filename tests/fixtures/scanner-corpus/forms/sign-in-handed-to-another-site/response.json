@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Signing you in</title>\n</head>\n<body>\n<main>\n<h1>Signing you in</h1>\n<form method=\"post\" action=\"https://service.example.org/acs\">\n<input type=\"hidden\" name=\"RelayState\" value=\"/home\">\n<input type=\"hidden\" name=\"SAMLResponse\" value=\"PHNhbWxwOlJlc3BvbnNlLz4=\">\n<button>Continue</button>\n</form>\n</main>\n</body>\n</html>\n"
+}

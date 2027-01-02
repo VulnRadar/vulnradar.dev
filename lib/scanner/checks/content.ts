@@ -697,6 +697,10 @@ function hostComesFromRequest(
   );
 }
 
+/** The field that carries a sign-in from one site to the other. */
+const SIGN_IN_ANSWER =
+  /<input\b[^>]{0,300}\sname=["']?(?:SAMLRe(?:quest|sponse)|wresult|id_token)\b/i;
+
 const rawDetectors: Record<string, DetectFn> = {
   // ── iframes ──────────────────────────────────────────────────────────────
 
@@ -772,7 +776,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // from any scanned page. `<form\b[^>]{0,2000}>` has no such splice point,
     // so its worst case is one bounded scan per tag. Same defect class as the
     // detectors guarded by tests/lib/scanner/_perf-budget.test.ts.
-    const forms = body.match(/<form\b[^>]{0,2000}>/gi) || [];
+    const forms = [...body.matchAll(/<form\b[^>]{0,2000}>/gi)];
     if (forms.length === 0) return null;
     // An absolute action URL back to the page's own site
     // (action="https://www.example.com/subscribe" on https://example.com/) is
@@ -787,7 +791,7 @@ const rawDetectors: Record<string, DetectFn> = {
     }
     let insecure = 0;
     let thirdParty = 0;
-    for (const f of forms) {
+    for (const { 0: f, index } of forms) {
       const match = f.match(/\saction=["'](https?:\/\/[^"'/]+)/i);
       if (!match) continue;
       // A plain-http action puts the submission on the wire in cleartext no
@@ -805,6 +809,13 @@ const rawDetectors: Record<string, DetectFn> = {
         continue;
       }
       if (isSameSite(hostname, pageHost)) continue;
+      // Signing in through another site ends with a form of this kind.
+      if (
+        SIGN_IN_ANSWER.test(
+          body.slice(index, index + 3000).split("</form", 1)[0],
+        )
+      )
+        continue;
       if (
         FORM_PROCESSOR_HOSTS.some(
           (host) => hostname === host || hostname.endsWith("." + host),

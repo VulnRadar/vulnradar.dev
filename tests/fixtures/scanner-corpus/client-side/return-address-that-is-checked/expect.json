@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Both reads are asked for a path of this site first.",
+  "mustFire": [],
+  "mustNotFire": ["open-redirect-client-js"]
+}

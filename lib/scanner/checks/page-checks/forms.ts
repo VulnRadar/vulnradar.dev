@@ -136,7 +136,13 @@ export const formChecks: PageCheck[] = [
     needs: ["forms"],
     run(ctx) {
       const offending = ctx.forms.filter(
-        (f) => f.crossOrigin && f.passwordFields.length === 0,
+        (f) =>
+          f.crossOrigin &&
+          f.passwordFields.length === 0 &&
+          // Signing in through another site ends with a form of this kind.
+          !f.inputs.some((i) =>
+            /^(?:SAMLRe(?:quest|sponse)|wresult|id_token)$/.test(i.name ?? ""),
+          ),
       );
       if (offending.length === 0) return null;
       return {

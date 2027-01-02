@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/lib/token.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "const jwt = require(\"jsonwebtoken\");\nconst KEY = process.env.JWT_KEY || \"my-shop-2026\";\nexports.make = (u) => jwt.sign({ id: u.id }, KEY, { expiresIn: \"1h\" });\n"
+}

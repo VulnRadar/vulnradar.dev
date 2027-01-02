@@ -529,7 +529,16 @@ const rawDetectors: Record<string, DetectFn> = {
     // is unrelated code.
     const pattern =
       /Math\.random\(\)(?:[\s\S]{0,150}\b(?:token|csrf|session|secret|nonce)\b|[^;}]{0,150}\b(?:key|id|code)\b)/i;
-    if (pattern.test(body)) {
+    if (
+      pattern.test(body) ||
+      /\bcode_?verifier\b[^;]{0,150}Math\.random\(\)|Math\.random\(\)[\s\S]{0,150}\bcode_?verifier\b/i.test(
+        body,
+      ) ||
+      (/\bresponse_?type\b/i.test(body) &&
+        /\bstate["']?\s{0,5}[:=]\s{0,5}[^;,\n]{0,60}Math\.random\(\)/.test(
+          body,
+        ))
+    ) {
       return "Math.random() used near security-sensitive term. Math.random() is not cryptographically secure.";
     }
     return null;

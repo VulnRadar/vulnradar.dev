@@ -243,6 +243,12 @@ const KEY_ON_A_LINE = new RegExp(
   String.raw`^[ \t]{0,40}(?:-[ \t]{1,4})?(${KEY_SETTING_NAME})[ \t]{0,5}:[ \t]{1,5}["']?([A-Za-z0-9+/=_.-]{20,200})["']?[ \t]{0,20}\r?$`,
   "gim",
 );
+/** The same in a program: clientSecret: "...", $jwtSecret = "...". */
+const KEY_IN_CODE =
+  /(?<![\w-])([\w-]{1,60}(?:secret|(?:private|master|encryption|signing)[-_]?key))["']?\s{0,5}(?:=>|[:=])\s{0,5}["'`]([A-Za-z0-9+/=_.-]{20,200})["'`]/gi;
+/** A Keycloak client's own file. Older ones hold a UUID. */
+const KEYCLOAK_SECRET =
+  /"credentials"\s{0,5}:\s{0,5}\{\s{0,40}"(secret)"\s{0,5}:\s{0,5}"([A-Za-z0-9-]{20,64})"/g;
 const SHOWN_OR_MADE_UP =
   /public|publishable|anon|algolia|typesense|meili|site[-_]?key|example|sample|placeholder|change[-_]?me|your[-_]|process\.env|os\.environ|012345|abcdef/i;
 
@@ -672,7 +678,13 @@ const rawDetectors: Record<string, DetectFn> = {
     for (const [pattern, minEntropy] of [
       [GENERIC_SECRET_ASSIGNMENT, GENERIC_SECRET_MIN_ENTROPY],
       [KEY_HEADER, KEY_HEADER_MIN_ENTROPY],
-      ...(inFile ? [[inFile, GENERIC_SECRET_MIN_ENTROPY] as const] : []),
+      ...(inFile
+        ? ([
+            [inFile, GENERIC_SECRET_MIN_ENTROPY],
+            [KEY_IN_CODE, GENERIC_SECRET_MIN_ENTROPY],
+            [KEYCLOAK_SECRET, KEY_HEADER_MIN_ENTROPY],
+          ] as const)
+        : []),
     ] as const)
       for (const [, name, value] of body.matchAll(pattern)) {
         // Already owned by a dedicated vendor-specific check in this file
@@ -682,7 +694,10 @@ const rawDetectors: Record<string, DetectFn> = {
         if (shannonEntropy(value) < minEntropy) continue;
         if (pattern !== GENERIC_SECRET_ASSIGNMENT && !/\d/.test(value))
           continue;
-        if (pattern === inFile && SHOWN_OR_MADE_UP.test(`${name} ${value}`))
+        if (
+          (pattern === inFile || pattern === KEY_IN_CODE) &&
+          SHOWN_OR_MADE_UP.test(`${name} ${value}`)
+        )
           continue;
         if (seen.has(value)) continue;
         seen.add(value);

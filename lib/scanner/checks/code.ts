@@ -65,6 +65,7 @@ import {
   visitorValues,
   setBefore,
   MADE_HARMLESS,
+  OPENS_ADDRESS,
 } from "./_sinks";
 import {
   discordWebhookPattern,
@@ -1123,6 +1124,45 @@ export function opensAnyAddress(code: string, expr: string): boolean {
   });
 }
 
+/** Every parameter of the page's own address, as one plain object. */
+const ADDRESS_AS_OBJECT =
+  /^Object\.fromEntries\(\s{0,5}new\s{1,5}URL(?:SearchParams)?\(\s{0,5}(?:window\.|document\.|self\.)?location\b/;
+
+/**
+ * The same with the parameters kept under any name: `const p = new
+ * URLSearchParams(location.search); location.href = p.get("next")`. Short
+ * names come back all through a bundle, so the last value before `at` counts.
+ */
+export function opensPickedAddress(
+  code: string,
+  expr: string,
+  at: number,
+): boolean {
+  const picked = (value: string): string | null => {
+    const read =
+      /^([A-Za-z_$][\w$]*)(?:\.get\(\s{0,5}["'`][\w-]{1,60}["'`]\s{0,5}\)|\.[\w$]+|\[["'][\w-]{1,60}["']\])/.exec(
+        hostPart(value) ?? "",
+      );
+    const from = read && setBefore(code, read[1], at).at(-1);
+    return from &&
+      (read[0].includes(".get(") ? OPENS_ADDRESS : ADDRESS_AS_OBJECT).test(from)
+      ? read[0]
+      : null;
+  };
+  return outcomes(expr).some((outcome) => {
+    const read = picked(outcome);
+    if (read !== null) return !isCheckedAddress(code, read);
+    const name = /^\s*([A-Za-z_$][\w$]{0,59})\s*(?:\?\?|\|\||$)/.exec(
+      outcome,
+    )?.[1];
+    return (
+      name !== undefined &&
+      picked(setBefore(code, name, at).at(-1) ?? "") !== null &&
+      !isCheckedAddress(code, name)
+    );
+  });
+}
+
 /** An S3 access list that lets anyone read, in the JS and Python spellings. */
 const PUBLIC_READ_ACL =
   /["']?\bACL["']?\s*[:=]\s*(?:["']public-read|[\w.]{0,60}public_read)/i;
@@ -1141,6 +1181,35 @@ function objectsNamed(body: string, name: string): string[] {
 }
 
 /** Verification done by something other than jwt.verify. */
+/**
+ * A signing key that stands in the code, or the one used when the setting is
+ * missing. HS256 wants 32 characters, so a longer one may be real.
+ */
+const WRITTEN_KEY =
+  /^(?:(?:process\.env[\w.[\]"']{1,60}\s{0,5}(?:\|\||\?\?)\s{0,5})?|(?:os\.)?(?:getenv|environ\.get)\(\s{0,5}["']\w{1,60}["']\s{0,5},\s{0,5})(["'`])[^"'`\s$]{1,31}\1\s{0,5}\)?$/;
+
+/** Takes the middle part out of a token: explode(".", $t)[1], t.split(".")[1]. */
+const MIDDLE_PART =
+  /(?:(\$?[\w$]{1,40})\s{0,5}=\s{0,5})?(?:explode\(\s{0,5}["']\.["'][^;\n]{0,120}?\)|\.split\(\s{0,5}["']\.["']\s{0,5}\))(\s{0,5}\[1\])?/g;
+const UNPACKS = /(?:base64_decode|b64decode|Buffer\.from)\s{0,5}\(/;
+const CHECKS_A_SIGNATURE = /hmac|openssl_verify|verif(?:y|ied)|signature/i;
+const DECIDES_WHO =
+  /(?:\[["']|\.|->|\.get\(["'])(?:roles?|is_?admin|admin|sub|user(?:_?id|name)?|uid|email|scopes?)\b/i;
+
+/** Server code that reads who somebody is from a token nobody checked. */
+function trustsUnpackedToken(body: string): boolean {
+  if (!isServerCode(body) || !UNPACKS.test(body)) return false;
+  if (CHECKS_A_SIGNATURE.test(body)) return false;
+  for (const m of body.matchAll(MIDDLE_PART)) {
+    const around = body.slice(Math.max(0, m.index - 200), m.index + 500);
+    if (!/jwt|token|bearer/i.test(around)) continue;
+    const used = m[2] ? null : m[1];
+    if (!m[2] && !(used && around.includes(`${used}[1]`))) continue;
+    if (UNPACKS.test(around) && DECIDES_WHO.test(around)) return true;
+  }
+  return false;
+}
+
 const VERIFIES_JWT =
   /jwt\w{0,40}\.verify|jwtVerify|jwsVerify|verif(?:y|ier)\w{0,40}\s*\.\s*verify\s*\(|\.build\s*\(\s*\)\s*\.\s*verify\s*\(|expressjwt\s*\(/i;
 
@@ -2644,6 +2713,8 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "code-jwt-decode-only": (_url, _headers, body) => {
     if (VERIFIES_JWT.test(body)) return null;
+    if (trustsUnpackedToken(body))
+      return "A login token is unpacked by hand and its content trusted - signature not validated.";
     for (const { args } of callsTo(body, /\bjwt\.decode\s*\(/gi)) {
       const checkOff = args.some((a) =>
         /^false$|verify\w*["']?\s*[:=]\s*false/i.test(a),
@@ -2667,7 +2738,12 @@ const rawDetectors: Record<string, DetectFn> = {
       body,
       /\bjwt(?:\.|::)(?:sign|encode)\s*\(/gi,
     )) {
-      if (/^(["'`])(?:(?!\1|\$\{).){1,15}\1$/.test(args[1] ?? "")) {
+      const key = args[1] ?? "";
+      if (
+        /^(["'`])(?:(?!\1|\$\{).){1,15}\1$/.test(key) ||
+        (/^[\w$]+$/.test(key) &&
+          assignmentsOf(body, key).some((v) => WRITTEN_KEY.test(v.trim())))
+      ) {
         return "jwt.sign with short/literal HS256 secret - brute-forceable.";
       }
     }
