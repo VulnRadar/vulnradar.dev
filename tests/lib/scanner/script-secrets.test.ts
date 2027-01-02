@@ -81,6 +81,21 @@ describe("findScriptSecrets", () => {
     expect(mockSafeFetch.mock.calls[0]![2]).toEqual(["shop.example"]);
   });
 
+  it("reads the settings file a page loads", async () => {
+    mockSafeFetch.mockResolvedValueOnce(
+      js(
+        `window._env_ = { API_URL: "/api", SMTP_PASSWORD: "${["kV7r", "Tq2xLm9Z"].join("")}" };`,
+      ),
+    );
+    const found = await findScriptSecrets(
+      PAGE,
+      PAGE,
+      `<script src="/env.js"></script>`,
+    );
+    expect(found.map(checkIdOf)).toEqual(["client-secret-server-setting"]);
+    expect(found[0]!.evidence).toContain("SMTP_PASSWORD");
+  });
+
   it("says nothing about keys made for the browser, or an app shell served for a missing file", async () => {
     mockSafeFetch.mockResolvedValueOnce(js(`init({apiKey:"${FIREBASE}"})`));
     mockSafeFetch.mockResolvedValueOnce(
